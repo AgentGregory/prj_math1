@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Решение СЛАУ</title>
+    <style>
+        :root {
+            --bg: #f5f5f7;
+            --card: rgba(255, 255, 255, 0.82);
+            --text: #1d1d1f;
+            --muted: #6e6e73;
+            --line: rgba(0, 0, 0, 0.1);
+            --blue: #0071e3;
+            --blue-hover: #0077ed;
+            --red: #ff3b30;
+            --green: #248a3d;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            color: var(--text);
+            background:
+                radial-gradient(circle at top left, rgba(0, 113, 227, 0.12), transparent 34%),
+                linear-gradient(135deg, #fbfbfd 0%, var(--bg) 54%, #eef2f7 100%);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        main {
+            width: min(1180px, calc(100% - 28px));
+            margin: 0 auto;
+            padding: 34px 0;
+        }
+
+        .card {
+            padding: 28px;
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            border-radius: 28px;
+            background: var(--card);
+            box-shadow: 0 24px 70px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(26px);
+        }
+
+        .top {
+            display: flex;
+            gap: 18px;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        h1 {
+            margin: 0;
+            font-size: clamp(32px, 5vw, 56px);
+            line-height: 1;
+            letter-spacing: 0;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .control-box {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            padding: 8px;
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.7);
+        }
+
+        .control-box span {
+            color: var(--muted);
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .control-box input,
+        .control-box select {
+            height: 42px;
+            border: 1px solid #d2d2d7;
+            border-radius: 12px;
+            background: #fff;
+            color: var(--text);
+            font: 700 17px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            text-align: center;
+            outline: none;
+        }
+
+        .control-box input {
+            width: 92px;
+        }
+
+        .control-box select {
+            width: 170px;
+            padding: 0 12px;
+            text-align-last: left;
+        }
+
+        .control-box input:focus,
+        .control-box select:focus,
+        .cell:focus {
+            border-color: var(--blue);
+            box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.14);
+        }
+
+        .matrix-wrap {
+            margin-top: 24px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+        }
+
+        .matrix-area {
+            display: grid;
+            grid-template-columns: max-content max-content;
+            gap: 14px;
+            align-items: start;
+            min-width: max-content;
+        }
+
+        .matrix,
+        .vector {
+            display: grid;
+            gap: 8px;
+        }
+
+        .cell {
+            width: 64px;
+            height: 48px;
+            border: 1px solid #d2d2d7;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.92);
+            color: var(--text);
+            font: 650 16px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            text-align: center;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+        }
+
+        .cell::placeholder {
+            color: #a1a1a6;
+        }
+
+        .actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 22px;
+        }
+
+        button {
+            height: 50px;
+            border: 0;
+            border-radius: 14px;
+            font: 700 16px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            cursor: pointer;
+            transition: transform 0.2s ease, background 0.2s ease, opacity 0.2s ease;
+        }
+
+        button:disabled {
+            cursor: default;
+            opacity: 0.7;
+        }
+
+        .primary {
+            flex: 1;
+            color: #fff;
+            background: var(--blue);
+        }
+
+        .primary:hover:not(:disabled) {
+            background: var(--blue-hover);
+            transform: translateY(-1px);
+        }
+
+        .ghost {
+            padding: 0 18px;
+            color: var(--text);
+            background: rgba(0, 0, 0, 0.06);
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 18px;
+            min-height: 96px;
+            border: 1px solid var(--line);
+            border-radius: 20px;
+            background: #fff;
+        }
+
+        .result-title {
+            margin: 0 0 12px;
+            color: var(--muted);
+            font-size: 14px;
+            font-weight: 800;
+        }
+
+        .solution-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .solution-list li {
+            padding: 10px 13px;
+            border-radius: 999px;
+            background: #f5f5f7;
+            font-weight: 800;
+        }
+
+        .hint {
+            margin: 0;
+            color: var(--muted);
+            line-height: 1.45;
+        }
+
+        .error {
+            color: var(--red);
+        }
+
+        .success {
+            color: var(--green);
+        }
+
+        @media (max-width: 680px) {
+            main {
+                width: min(100% - 20px, 620px);
+                padding: 20px 0;
+            }
+
+            .card {
+                padding: 18px;
+                border-radius: 22px;
+            }
+
+            .top,
+            .actions {
+                display: grid;
+                grid-template-columns: 1fr;
+            }
+
+            .controls {
+                justify-content: stretch;
+            }
+
+            .control-box {
+                width: 100%;
+                justify-content: space-between;
+            }
+
+            .control-box input {
+                width: 110px;
+            }
+
+            .control-box select {
+                width: 160px;
+            }
+
+            .cell {
+                width: 58px;
+                height: 44px;
+                font-size: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <section class="card">
+            <div class="top">
+                <h1>Решение СЛАУ</h1>
+                <div class="controls">
+                    <div class="control-box">
+                        <span>Метод</span>
+                        <select id="methodSelect">
+                            <option value="numpy">NumPy</option>
+                            <option value="gauss">Гаусс</option>
+                            <option value="cramer">Крамер</option>
+                        </select>
+                    </div>
+                    <div class="control-box">
+                        <span>Размер</span>
+                        <input id="sizeInput" type="number" min="1" step="1" value="3">
+                    </div>
+                </div>
+            </div>
+
+            <div class="matrix-wrap">
+                <div class="matrix-area">
+                    <div class="matrix" id="matrix"></div>
+                    <div class="vector" id="vector"></div>
+                </div>
+            </div>
+
+            <div class="actions">
+                <button class="primary" type="button" id="solveButton">Решить</button>
+                <button class="ghost" type="button" id="clearButton">Очистить</button>
+            </div>
+
+            <div class="result" id="result" aria-live="polite">
+                <p class="result-title">Ответ</p>
+                <p class="hint">Введите коэффициенты, правую часть и выберите метод решения.</p>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const matrixEl = document.querySelector("#matrix");
+        const vectorEl = document.querySelector("#vector");
+        const resultEl = document.querySelector("#result");
+        const sizeInput = document.querySelector("#sizeInput");
+        const methodSelect = document.querySelector("#methodSelect");
+        const solveButton = document.querySelector("#solveButton");
+        const clearButton = document.querySelector("#clearButton");
+
+        const methodLabels = {
+            numpy: "NumPy",
+            gauss: "Гаусс",
+            cramer: "Крамер",
+        };
+
+        let size = 3;
+
+        function normalizeSize(value) {
+            const parsed = Number.parseInt(value, 10);
+            return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
+        }
+
+        function createInput(kind, row, col) {
+            const input = document.createElement("input");
+            input.className = "cell";
+            input.type = "number";
+            input.step = "any";
+            input.inputMode = "decimal";
+            input.placeholder = kind === "a" ? `a${row + 1}${col + 1}` : `b${row + 1}`;
+            input.dataset.kind = kind;
+            input.dataset.row = row;
+            input.dataset.col = col;
+            return input;
+        }
+
+        function setHint(text) {
+            resultEl.innerHTML = `
+                <p class="result-title">Ответ</p>
+                <p class="hint">${text}</p>
+            `;
+        }
+
+        function renderGrid(nextSize) {
+            size = normalizeSize(nextSize);
+            sizeInput.value = size;
+            matrixEl.innerHTML = "";
+            vectorEl.innerHTML = "";
+            matrixEl.style.gridTemplateColumns = `repeat(${size}, 64px)`;
+            vectorEl.style.gridTemplateColumns = "64px";
+
+            for (let row = 0; row < size; row += 1) {
+                for (let col = 0; col < size; col += 1) {
+                    matrixEl.appendChild(createInput("a", row, col));
+                }
+                vectorEl.appendChild(createInput("b", row, 0));
+            }
+
+            setHint("Введите коэффициенты, правую часть и выберите метод решения.");
+        }
+
+        function readSystem() {
+            const matrix = Array.from({ length: size }, () => Array(size).fill(0));
+            const vector = Array(size).fill(0);
+
+            for (const input of document.querySelectorAll(".cell")) {
+                if (input.value.trim() === "") {
+                    input.focus();
+                    throw new Error("Заполните все поля.");
+                }
+
+                const value = Number(input.value);
+                if (!Number.isFinite(value)) {
+                    input.focus();
+                    throw new Error("Все значения должны быть числами.");
+                }
+
+                const row = Number(input.dataset.row);
+                const col = Number(input.dataset.col);
+
+                if (input.dataset.kind === "a") {
+                    matrix[row][col] = value;
+                } else {
+                    vector[row] = value;
+                }
+            }
+
+            return {
+                matrix_a: matrix,
+                vector_b: vector,
+                method: methodSelect.value,
+            };
+        }
+
+        function clearGrid() {
+            document.querySelectorAll(".cell").forEach((input) => {
+                input.value = "";
+            });
+            setHint("Введите коэффициенты, правую часть и выберите метод решения.");
+        }
+
+        function formatNumber(value) {
+            return Number(value).toLocaleString("ru-RU", { maximumFractionDigits: 8 });
+        }
+
+        function determinant(matrix) {
+            const a = matrix.map((row) => [...row]);
+            const n = a.length;
+            let det = 1;
+
+            for (let col = 0; col < n; col += 1) {
+                let pivotRow = col;
+
+                for (let row = col + 1; row < n; row += 1) {
+                    if (Math.abs(a[row][col]) > Math.abs(a[pivotRow][col])) {
+                        pivotRow = row;
+                    }
+                }
+
+                if (Math.abs(a[pivotRow][col]) < 1e-12) {
+                    return 0;
+                }
+
+                if (pivotRow !== col) {
+                    [a[col], a[pivotRow]] = [a[pivotRow], a[col]];
+                    det *= -1;
+                }
+
+                const pivot = a[col][col];
+                det *= pivot;
+
+                for (let row = col + 1; row < n; row += 1) {
+                    const factor = a[row][col] / pivot;
+                    for (let currentCol = col; currentCol < n; currentCol += 1) {
+                        a[row][currentCol] -= factor * a[col][currentCol];
+                    }
+                }
+            }
+
+            return det;
+        }
+
+        function solveByGauss(system) {
+            const a = system.matrix_a.map((row) => [...row]);
+            const b = [...system.vector_b];
+            const n = a.length;
+
+            for (let col = 0; col < n; col += 1) {
+                let pivotRow = col;
+
+                for (let row = col + 1; row < n; row += 1) {
+                    if (Math.abs(a[row][col]) > Math.abs(a[pivotRow][col])) {
+                        pivotRow = row;
+                    }
+                }
+
+                if (Math.abs(a[pivotRow][col]) < 1e-12) {
+                    throw new Error("У системы нет единственного решения.");
+                }
+
+                if (pivotRow !== col) {
+                    [a[col], a[pivotRow]] = [a[pivotRow], a[col]];
+                    [b[col], b[pivotRow]] = [b[pivotRow], b[col]];
+                }
+
+                for (let row = col + 1; row < n; row += 1) {
+                    const factor = a[row][col] / a[col][col];
+                    for (let currentCol = col; currentCol < n; currentCol += 1) {
+                        a[row][currentCol] -= factor * a[col][currentCol];
+                    }
+                    b[row] -= factor * b[col];
+                }
+            }
+
+            const solution = Array(n).fill(0);
+
+            for (let row = n - 1; row >= 0; row -= 1) {
+                let sum = b[row];
+                for (let col = row + 1; col < n; col += 1) {
+                    sum -= a[row][col] * solution[col];
+                }
+                solution[row] = sum / a[row][row];
+            }
+
+            return solution.map((value) => Number(value.toFixed(10)));
+        }
+
+        function solveByCramer(system) {
+            const detA = determinant(system.matrix_a);
+
+            if (Math.abs(detA) < 1e-12) {
+                throw new Error("У системы нет единственного решения.");
+            }
+
+            const size = system.matrix_a.length;
+            const solution = [];
+
+            for (let col = 0; col < size; col += 1) {
+                const modified = system.matrix_a.map((row, rowIndex) =>
+                    row.map((value, colIndex) => (colIndex === col ? system.vector_b[rowIndex] : value))
+                );
+                solution.push(Number((determinant(modified) / detA).toFixed(10)));
+            }
+
+            return solution;
+        }
+
+        function solveInBrowser(system) {
+            let solution;
+
+            if (system.method === "cramer") {
+                solution = solveByCramer(system);
+            } else {
+                solution = solveByGauss(system);
+            }
+
+            return {
+                solution,
+                determinant: Number(determinant(system.matrix_a).toFixed(10)),
+                method: system.method,
+            };
+        }
+
+        function renderSolution(data) {
+            const items = data.solution
+                .map((value, index) => `<li>x${index + 1} = ${formatNumber(value)}</li>`)
+                .join("");
+
+            const methodLabel = methodLabels[data.method] || data.method || "неизвестно";
+
+            resultEl.innerHTML = `
+                <p class="result-title success">Готово</p>
+                <p class="hint" style="margin-bottom: 12px;">Метод: ${methodLabel}</p>
+                <ul class="solution-list">${items}</ul>
+                <p class="hint" style="margin-top: 12px;">det(A) = ${formatNumber(data.determinant)}</p>
+            `;
+        }
+
+        function renderError(message) {
+            resultEl.innerHTML = `
+                <p class="result-title error">Ошибка</p>
+                <p class="hint">${message}</p>
+            `;
+        }
+
+        async function solve() {
+            try {
+                solveButton.disabled = true;
+                solveButton.textContent = "Считаю";
+                const system = readSystem();
+
+                try {
+                    const response = await fetch("/solve", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(system),
+                    });
+                    const contentType = response.headers.get("content-type") || "";
+
+                    if (!contentType.includes("application/json")) {
+                        throw new Error("Backend unavailable");
+                    }
+
+                    const data = await response.json();
+
+                    if (!response.ok) {
+                        throw new Error(data.detail || "Не удалось решить систему.");
+                    }
+
+                    renderSolution(data);
+                } catch (error) {
+                    renderSolution(solveInBrowser(system));
+                }
+            } catch (error) {
+                renderError(error.message);
+            } finally {
+                solveButton.disabled = false;
+                solveButton.textContent = "Решить";
+            }
+        }
+
+        sizeInput.addEventListener("change", () => renderGrid(sizeInput.value));
+        sizeInput.addEventListener("keydown", (event) => {
+            if (event.key === "Enter") {
+                renderGrid(sizeInput.value);
+            }
+        });
+        clearButton.addEventListener("click", clearGrid);
+        solveButton.addEventListener("click", solve);
+
+        renderGrid(size);
+    </script>
+</body>
+</html>
